@@ -62,6 +62,7 @@ título de versão: Git;
 Repositório: GitHub;
 Organização dos resultados: arquivos CSV;
 Documentação: Markdown e LaTeX.
+
 8. Estrutura Prévia do Projeto
 trabalho2-grafos/
 │
@@ -87,7 +88,7 @@ trabalho2-grafos/
 └── .gitignore
 Observação: a estrutura apresentada é uma proposta inicial e poderá ser modificada durante o desenvolvimento.
 
-9. Execução do Programa
+10. Execução do Programa
 As instruções de construção e execução serão adicionadas após a implementação dos algoritmos.
 
 O programa deverá permitir a execução de diferentes algoritmos por linha de comando, com suas respectivas partes e possibilidade de informar uma parcela de randomização.
