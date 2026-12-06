@@ -1,6 +1,7 @@
 #include <iostream>
 #include "Grafos.h"
 #include "Algoritmos.h"
+#include "Verificador.h"
 
 int main() {
     Grafo meuGrafo;
@@ -20,6 +21,8 @@ int main() {
     Algoritmos::imprimirSolucao(s1);
     Algoritmos::imprimirSolucao(s2);
     Algoritmos::imprimirSolucao(s3);
+
+    Verificador::verificarSolucao(meuGrafo, s3);
 
     return 0;
 }
