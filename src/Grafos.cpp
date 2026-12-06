@@ -98,41 +98,68 @@ void Grafo::imprimirGrafo() const {
 }
 
 void Grafo::carregarDeArquivo(const std::string& nomeArquivo) {
-    // 1. Abre o arquivo para leitura
     std::ifstream arquivo(nomeArquivo);
-
-    // 2. Segurança: checa se o arquivo realmente existe e foi aberto
     if (!arquivo.is_open()) {
-        std::cerr << "Erro: Nao foi possivel abrir o arquivo " << nomeArquivo << std::endl;
+        std::cerr << "Erro ao abrir o arquivo: " << nomeArquivo << std::endl;
         return;
     }
 
-    int totalVertices, totalArestas;
-    // 3. Lê a primeira linha (número de vértices e arestas)
-    arquivo >> totalVertices >> totalArestas;
+    // Limpa nós anteriores caso o mesmo objeto Grafo carregue outra instância
+    nos.clear();
 
-    int origem, destino, peso, direcionadaInt;
-    
-    // 4. Lê o restante do arquivo linha por linha até o fim
-    while (arquivo >> origem >> destino >> peso >> direcionadaInt) {
-        // Converte o 0 ou 1 do arquivo para o tipo bool do C++
-        bool ehDirecionada = (direcionadaInt == 1);
-
-        // Se o nó de origem ainda não existe na tabela hash, cria ele automaticamente
-        if (nos.count(origem) == 0) {
-            adicionarNo(origem, "No_" + std::to_string(origem));
-        }
-
-        // Se o nó de destino ainda não existe na tabela hash, cria ele também
-        if (nos.count(destino) == 0) {
-            adicionarNo(destino, "No_" + std::to_string(destino));
-        }
-
-        // Conecta as duas cidades usando a lógica que já tínhamos pronto
-        adicionarConexao(origem, destino, peso, ehDirecionada);
+    std::string primeiroToken;
+    if (!(arquivo >> primeiroToken)) {
+        std::cerr << "Arquivo vazio: " << nomeArquivo << std::endl;
+        return;
     }
 
-    // 5. Fecha o arquivo de forma limpa
+    // =========================================================================
+    // FORMATO NOVO (Instâncias do trabalho: "V: 30", "E: 44", "Edge_Id Vi Vj")
+    // =========================================================================
+    if (primeiroToken == "V:") {
+        int numVertices = 0;
+        int numArestas = 0;
+        std::string labelE, cab1, cab2, cab3;
+
+        arquivo >> numVertices;          // Lê o 30
+        arquivo >> labelE >> numArestas; // Lê "E:" e o 44
+        arquivo >> cab1 >> cab2 >> cab3; // Lê "Edge_Id", "Vi", "Vj"
+
+        // Cria todos os nós de 1 até numVertices (garante que até vértices isolados existam)
+        for (int i = 1; i <= numVertices; ++i) {
+            adicionarNo(i, "No_" + std::to_string(i));
+        }
+
+        std::string edgeId;
+        int u, v;
+        while (arquivo >> edgeId >> u >> v) {
+            // Peso padrão = 1, ehDirecionada = false (mão dupla)
+            adicionarConexao(u, v, 1, false);
+        }
+
+        std::cout << "Grafo (formato instancia) carregado com sucesso de " << nomeArquivo
+                  << " (" << numVertices << " vertices, " << numArestas << " arestas)!\n";
+    }
+    // =========================================================================
+    // FORMATO ANTIGO ("10 20" seguido de "u v peso direcionada")
+    // =========================================================================
+    else {
+        int numVertices = std::stoi(primeiroToken);
+        int numArestas = 0;
+        arquivo >> numArestas;
+
+        for (int i = 0; i < numVertices; ++i) {
+            adicionarNo(i, "No_" + std::to_string(i));
+        }
+
+        int u, v, peso, dir;
+        while (arquivo >> u >> v >> peso >> dir) {
+            adicionarConexao(u, v, peso, (dir == 1));
+        }
+
+        std::cout << "Grafo (formato antigo) carregado com sucesso de " << nomeArquivo << "!\n";
+    }
+
     arquivo.close();
-    std::cout << "Grafo carregado com sucesso do arquivo " << nomeArquivo << "!" << std::endl;
 }
+
