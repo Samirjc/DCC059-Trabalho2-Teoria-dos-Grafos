@@ -27,9 +27,14 @@ public:
     // Impressão das soluções
     static void imprimirSolucao(const Solucao& solucao);
 
-    // Próximas etapas (descomente quando for implementar)
-    // static Solucao resolverRandomizado(const Grafo& grafo, double alfa, int iteracoes);
-    // static Solucao resolverReativo(const Grafo& grafo, const std::vector<double>& alfas, int iteracoes, int blocoAtualizacao);
+    // Etapa 4 (Reativo)
+    static Solucao resolverReativo(
+        const Grafo& grafo,
+        const std::vector<double>& alfas,
+        int iteracoes,
+        int blocoAtualizacao,
+        unsigned int seed = 42
+    );
 
 private:
     static int contarNovosVizinhos(const No* no, const std::unordered_set<int>& naArvore);

@@ -2,6 +2,7 @@
 #include <iostream>
 #include <chrono>
 #include <unordered_map>
+#include <cmath>
 
 // Conta quantos vizinhos de um nó ainda NÃO foram adicionados na árvore
 int Algoritmos::contarNovosVizinhos(const No* no, const std::unordered_set<int>& naArvore) {
@@ -281,6 +282,92 @@ Solucao Algoritmos::resolverRandomizado(const Grafo& grafo, double alfa, int ite
             melhorSolucao = atual;
             melhorSolucao.algoritmo = "Guloso Randomizado (alfa=" + std::to_string(alfa) + ")";
         }
+    }
+
+    auto fim = std::chrono::high_resolution_clock::now();
+    std::chrono::duration<double, std::milli> duracao = fim - inicio;
+    melhorSolucao.tempoExecucao = duracao.count();
+
+    return melhorSolucao;
+}
+
+Solucao Algoritmos::resolverReativo(
+    const Grafo& grafo,
+    const std::vector<double>& alfas,
+    int iteracoes,
+    int blocoAtualizacao,
+    unsigned int seed
+) {
+    auto inicio = std::chrono::high_resolution_clock::now();
+
+    Solucao melhorSolucao;
+    melhorSolucao.algoritmo = "Guloso Randomizado Reativo";
+    melhorSolucao.numFolhas = -1;
+    melhorSolucao.viavel = false;
+
+    if (alfas.empty() || iteracoes <= 0) {
+        return melhorSolucao;
+    }
+
+    std::mt19937 gen(seed);
+    size_t m = alfas.size();
+
+    // Vetores de controle estatístico para cada alfa
+    std::vector<double> probabilidades(m, 1.0 / static_cast<double>(m));
+    std::vector<double> somaQualidades(m, 0.0);
+    std::vector<int> contagemUsos(m, 0);
+
+    double melhorAlfaEscolhido = alfas[0];
+    const double delta = 10.0; // Fator de acentuação padrão do GRASP Reativo
+
+    for (int iter = 1; iter <= iteracoes; ++iter) {
+        // 1. Sorteia um índice de alfa conforme as probabilidades atuais
+        std::discrete_distribution<size_t> distAlfa(probabilidades.begin(), probabilidades.end());
+        size_t idxAlfa = distAlfa(gen);
+        double alfaAtual = alfas[idxAlfa];
+
+        // 2. Constrói a solução usando o construtor randomizado já existente
+        Solucao atual = construirSolucaoRandomizada(grafo, alfaAtual, gen);
+
+        // 3. Registra o desempenho desse alfa (se a solução for viável)
+        if (atual.viavel) {
+            somaQualidades[idxAlfa] += static_cast<double>(atual.numFolhas);
+            contagemUsos[idxAlfa]++;
+
+            if (atual.numFolhas > melhorSolucao.numFolhas) {
+                melhorSolucao = atual;
+                melhorAlfaEscolhido = alfaAtual;
+            }
+        }
+
+        // 4. A cada 'blocoAtualizacao' iterações, recalcula as probabilidades
+        if (blocoAtualizacao > 0 && (iter % blocoAtualizacao == 0) && melhorSolucao.numFolhas > 0) {
+            std::vector<double> q(m, 0.0);
+            double somaQ = 0.0;
+
+            for (size_t i = 0; i < m; ++i) {
+                if (contagemUsos[i] > 0) {
+                    double mediaAlfa = somaQualidades[i] / static_cast<double>(contagemUsos[i]);
+                    // Razão (media / melhorGlobal) elevada a delta (maximização)
+                    double razao = mediaAlfa / static_cast<double>(melhorSolucao.numFolhas);
+                    q[i] = std::pow(razao, delta);
+                } else {
+                    // Garante chance mínima para alfas que ainda não foram testados no bloco
+                    q[i] = std::pow(0.5, delta);
+                }
+                somaQ += q[i];
+            }
+
+            if (somaQ > 0.0) {
+                for (size_t i = 0; i < m; ++i) {
+                    probabilidades[i] = q[i] / somaQ;
+                }
+            }
+        }
+    }
+
+    if (melhorSolucao.viavel) {
+        melhorSolucao.algoritmo = "Guloso Randomizado Reativo (melhor alfa=" + std::to_string(melhorAlfaEscolhido) + ")";
     }
 
     auto fim = std::chrono::high_resolution_clock::now();

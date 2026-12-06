@@ -8,15 +8,18 @@ int main() {
     // Carrega toda a estrutura dinamicamente a partir do arquivo txt
     meuGrafo.carregarDeArquivo("../instancias/Grafo.txt");
 
-    // Guloso comum
-     Solucao solGuloso = Algoritmos::resolverGuloso(meuGrafo);
+    std::vector<double> alfas = {0.05, 0.10, 0.15, 0.20, 0.30, 0.50};
 
-     Algoritmos::imprimirSolucao(solGuloso);
+    //Guloso
+    Solucao s1 = Algoritmos::resolverGuloso(meuGrafo);
+    //Randomizado
+    Solucao s2 = Algoritmos::resolverRandomizado(meuGrafo, 0.20, 100, 42);
+    //Reativo
+    Solucao s3 = Algoritmos::resolverReativo(meuGrafo, alfas, 100, 20, 42); // 100 iterações, atualiza a cada 20
 
-     Solucao solRand = Algoritmos::resolverRandomizado(meuGrafo, 0.2, 50, 42); // alfa=0.2, 50 iterações, seed=42
-     Algoritmos::imprimirSolucao(solRand);
+    Algoritmos::imprimirSolucao(s1);
+    Algoritmos::imprimirSolucao(s2);
+    Algoritmos::imprimirSolucao(s3);
 
-    // Mostra o resultado na tela
-    // meuGrafo.imprimirGrafo();
     return 0;
 }
