@@ -159,3 +159,133 @@ void Algoritmos::imprimirSolucao(const Solucao& solucao) {
     }
     std::cout << "\n========================================\n";
 }
+
+Solucao Algoritmos::construirSolucaoRandomizada(const Grafo& grafo, double alfa, std::mt19937& gen) {
+    Solucao solucao;
+    const auto& todosNos = grafo.getNos();
+    size_t totalVertices = todosNos.size();
+
+    if (totalVertices == 0) {
+        solucao.viavel = false;
+        return solucao;
+    }
+
+    std::unordered_set<int> naArvore;
+
+    // 1. Escolha randomizada da raiz inicial baseada no grau dos vértices
+    struct Candidato {
+        int id;
+        int ganho;
+    };
+
+    std::vector<Candidato> candidatosRaiz;
+    int maxGrau = -1;
+    int minGrau = static_cast<int>(totalVertices) + 1;
+
+    for (const auto& par : todosNos) {
+        int grau = static_cast<int>(par.second->getArestas().size());
+        candidatosRaiz.push_back({par.first, grau});
+        if (grau > maxGrau) maxGrau = grau;
+        if (grau < minGrau) minGrau = grau;
+    }
+
+    double limiteRaiz = maxGrau - alfa * (maxGrau - minGrau);
+    std::vector<int> lrcRaiz;
+    for (const auto& cand : candidatosRaiz) {
+        if (cand.ganho >= limiteRaiz) {
+            lrcRaiz.push_back(cand.id);
+        }
+    }
+
+    std::uniform_int_distribution<size_t> distRaiz(0, lrcRaiz.size() - 1);
+    int raizEscolhida = lrcRaiz[distRaiz(gen)];
+
+    naArvore.insert(raizEscolhida);
+    const No* noRaiz = grafo.getNo(raizEscolhida);
+
+    if (noRaiz) {
+        for (const Aresta& aresta : noRaiz->getArestas()) {
+            int vizinhoId = aresta.getIdDestino();
+            if (naArvore.find(vizinhoId) == naArvore.end()) {
+                naArvore.insert(vizinhoId);
+                solucao.arestas.push_back({raizEscolhida, vizinhoId});
+            }
+        }
+    }
+
+    // 2. Expansão iterativa usando Lista Restrita de Candidatos (LRC)
+    while (naArvore.size() < totalVertices) {
+        std::vector<Candidato> candidatos;
+        int maxGanho = -1;
+        int minGanho = static_cast<int>(totalVertices) + 1;
+
+        for (int idNaArvore : naArvore) {
+            const No* noAtual = grafo.getNo(idNaArvore);
+            int ganho = contarNovosVizinhos(noAtual, naArvore);
+
+            if (ganho > 0) {
+                candidatos.push_back({idNaArvore, ganho});
+                if (ganho > maxGanho) maxGanho = ganho;
+                if (ganho < minGanho) minGanho = ganho;
+            }
+        }
+
+        // Grafo desconexo (não há mais vizinhos alcançáveis)
+        if (candidatos.empty()) {
+            break;
+        }
+
+        // Monta a LRC com base no alfa
+        double limite = maxGanho - alfa * (maxGanho - minGanho);
+        std::vector<int> lrc;
+        for (const auto& cand : candidatos) {
+            if (cand.ganho >= limite) {
+                lrc.push_back(cand.id);
+            }
+        }
+
+        // Sorteia um candidato da LRC
+        std::uniform_int_distribution<size_t> distCand(0, lrc.size() - 1);
+        int idEscolhido = lrc[distCand(gen)];
+
+        // Conecta todos os novos vizinhos do nó sorteado
+        const No* noEscolhido = grafo.getNo(idEscolhido);
+        for (const Aresta& aresta : noEscolhido->getArestas()) {
+            int vizinhoId = aresta.getIdDestino();
+            if (naArvore.find(vizinhoId) == naArvore.end()) {
+                naArvore.insert(vizinhoId);
+                solucao.arestas.push_back({idEscolhido, vizinhoId});
+            }
+        }
+    }
+
+    solucao.viavel = (naArvore.size() == totalVertices);
+    identificarFolhas(grafo, solucao);
+    return solucao;
+}
+
+Solucao Algoritmos::resolverRandomizado(const Grafo& grafo, double alfa, int iteracoes, unsigned int seed) {
+    auto inicio = std::chrono::high_resolution_clock::now();
+
+    std::mt19937 gen(seed); // Gerador Mersenne Twister inicializado com a semente
+    Solucao melhorSolucao;
+    melhorSolucao.algoritmo = "Guloso Randomizado (alfa=" + std::to_string(alfa) + ")";
+    melhorSolucao.numFolhas = -1;
+    melhorSolucao.viavel = false;
+
+    for (int i = 0; i < iteracoes; ++i) {
+        Solucao atual = construirSolucaoRandomizada(grafo, alfa, gen);
+
+        // Guarda a melhor solução viável encontrada até agora
+        if (atual.viavel && atual.numFolhas > melhorSolucao.numFolhas) {
+            melhorSolucao = atual;
+            melhorSolucao.algoritmo = "Guloso Randomizado (alfa=" + std::to_string(alfa) + ")";
+        }
+    }
+
+    auto fim = std::chrono::high_resolution_clock::now();
+    std::chrono::duration<double, std::milli> duracao = fim - inicio;
+    melhorSolucao.tempoExecucao = duracao.count();
+
+    return melhorSolucao;
+}
