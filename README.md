@@ -119,10 +119,17 @@ trabalho2-grafos/
 │   ├── main.cpp
 │   ├── Grafo.cpp
 │   ├── Grafo.h
+│   ├── No.cpp
+│   ├── No.h
+│   ├── Aresta.cpp
+│   ├── Aresta.h
+│   ├── Algoritmo.cpp
+│   ├── Algoritmo.h
 │   ├── Guloso.cpp
 │   ├── Randomizado.cpp
 │   ├── Reativo.cpp
-│   └── Verificador.cpp
+│   ├── Verificador.cpp
+│   └── Verificador.h
 │
 ├── instancias/
 │   └── arquivos de entrada
